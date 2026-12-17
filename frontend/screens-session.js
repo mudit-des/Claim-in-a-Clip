@@ -174,6 +174,7 @@
       h('div', { className: 'hud-top' },
         h('button', { className: 'back-btn', onClick: onBack, 'aria-label': 'Back' }, BACK),
         h('span', { className: 'rec' }, h('i'), 'REC ' + fmt(secs)),
+        voice.current && voice.current.demo && h('span', { className: 'live demo' }, h('i'), 'Demo'),
         !err && next === 'surround' && h('div', { className: 'zcard', role: 'status', 'aria-label': `${nz} of 8 sides covered`, style: { position: 'static' } }, h(ZoneRing, { zones, next: ZONES.find(z => !zones[z]), size: 34 }), h('div', null, h('b', null, nz + ' / 8')))),
       !err && h('ol', { className: 'svy-rail', 'aria-label': 'Video steps' }, SHOTS.map((k, i) =>
         h('li', { key: k, className: shots[k] ? 'done' : k === next ? 'on' : '', 'aria-current': k === next ? 'step' : undefined }, h('i', null, shots[k] ? TICK : i + 1), h('span', null, SHOT[k].short)))),
@@ -666,6 +667,7 @@
         }
         voice.current = await window.CIC_Voice.startVoice({
           language, name, returning, entry: entry || null, firstNote,
+          step: () => stepNow.current.step, claim: () => claimRef.current,   // read by the demo mode's scripted call
           onPhase: (p) => { setPhaseCalm(p); if (p !== 'connecting' && !tm) tm = setInterval(() => setSecs(s => s + 1), 1000); },
           onUserText: (t) => { window.CIC_Hist.add('me', t); setLines(l => [...l, { who: 'me', text: t }]); },
           onAssistantText: (t) => { window.CIC_Hist.add('ai', t); setLines(l => [...l, { who: 'ai', text: t }]); },
@@ -766,9 +768,10 @@
     const stopAndExit = (to) => { voice.current && voice.current.stop('user'); onExit(to); };
 
     const surveying = ui.mode === 'survey';
+    const isDemo = !!(voice.current && voice.current.demo);   // Demo mode: a scripted sample call (demo-voice.js)
     const lang = (claim && claim.language) || '';
     return h('div', { className: 'call', style: { height: '100%', position: 'relative', overflow: 'hidden' } },
-      h('div', { className: 'call-top' }, h('button', { className: 'back-btn', onClick: goBack, 'aria-label': 'Back' }, BACK), h('span', { className: 'live' }, h('i'), 'ACKO claims · Asha'), h('span', { className: 'tm' }, fmt(secs))),
+      h('div', { className: 'call-top' }, h('button', { className: 'back-btn', onClick: goBack, 'aria-label': 'Back' }, BACK), h('span', { className: 'live' + (isDemo ? ' demo' : '') }, h('i'), isDemo ? 'Demo · sample data' : 'ACKO claims · Asha'), isDemo && !ended && h('button', { className: 'demo-skip', onClick: () => voice.current && voice.current.skip && voice.current.skip(), 'aria-label': 'Skip to the next line' }, 'Skip ›'), h('span', { className: 'tm' }, fmt(secs))),
       h(Journey, { claim, mode: ui.mode, entry }),
       h('div', { className: 'stage' },
         h(Orb, { phase: ended ? 'listening' : phase, getLevels: () => (voice.current ? voice.current.levels() : { mic: 0, ai: 0 }), size: 320 }),
@@ -812,6 +815,7 @@
         h(Grab), h('h2', null, err ? 'We could not start the call' : 'The call ended'),
         h('p', { className: 'sub' }, err || 'Your claim has not been filed yet. You can start again any time.'),
         h('button', { className: 'solid', onClick: () => onExit('retry') }, 'Start again'),
+        err && window.CIC_Demo && !window.CIC_Demo.on && h('button', { className: 'ghost', onClick: () => { window.CIC_Demo.set(true); onExit('retry'); } }, 'Switch to demo mode'),
         h('button', { className: 'ghost', onClick: () => onExit() }, 'Back to claims')));
   }
 

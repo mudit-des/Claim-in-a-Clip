@@ -141,6 +141,13 @@ async function handle(req, res) {
 
   if (url.pathname === '/admin' || url.pathname.startsWith('/admin/')) return CC.handleAdmin(req, res, url);
 
+  // The claim engine for the browser (Demo mode runs it in the page): the same wrapping as scripts/build-pages.sh. No secrets in these files.
+  if (req.method === 'GET' && (url.pathname === '/engine/flow.js' || url.pathname === '/engine/prompts.js')) {
+    const [file, name] = url.pathname === '/engine/flow.js' ? ['flow.js', 'CIC_FLOW'] : ['prompts.js', 'CIC_PROMPTS'];
+    const js = '(function(){var module={exports:{}},exports=module.exports;' + fs.readFileSync(path.join(__dirname, file), 'utf8') + '\nwindow.' + name + '=module.exports;})();';
+    res.writeHead(200, { 'content-type': MIME['.js'], 'cache-control': 'no-store' }); return res.end(js);
+  }
+
   // Static frontend (same origin, so a phone can load everything from one URL).
   if (req.method === 'GET') {
     const rel = url.pathname === '/' ? 'index.html' : decodeURIComponent(url.pathname.slice(1));

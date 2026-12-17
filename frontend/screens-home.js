@@ -189,7 +189,21 @@
         h('p', { className: 'ns-s' }, 'What should I call you?'),
         h('input', { className: 'ns-in', value: v, onChange: e => setV(e.target.value), placeholder: 'Your first name', autoComplete: 'given-name', autoCapitalize: 'words', maxLength: 30, autoFocus: true, 'aria-label': 'Your name' }),
         h('button', { type: 'submit', className: 'cta-voice light', disabled: !ok }, 'Continue'),
-        h('p', { className: 'ns-f' }, 'Asha will greet you by this name on the call.')));
+        h('p', { className: 'ns-f' }, 'Asha will greet you by this name on the call.'),
+        h(ModeSwitch)));
+  }
+
+  // Live call (OpenAI voice) or Demo (a scripted sample call with sample data, for when the live call cannot run).
+  function ModeSwitch() {
+    const D = window.CIC_Demo; if (!D) return null;
+    const [demo, setDemo] = React.useState(D.on);
+    React.useEffect(() => { const f = () => setDemo(D.on); window.addEventListener('cic-mode', f); return () => window.removeEventListener('cic-mode', f); }, []);
+    const pick = (on) => { D.set(on); setDemo(on); };
+    return h('div', { className: 'mode-sw' },
+      h('div', { className: 'mode-seg', role: 'radiogroup', 'aria-label': 'Call mode' },
+        h('button', { type: 'button', role: 'radio', 'aria-checked': !demo, className: !demo ? 'on' : '', onClick: () => pick(false) }, 'Live call'),
+        h('button', { type: 'button', role: 'radio', 'aria-checked': demo, className: demo ? 'on' : '', onClick: () => pick(true) }, 'Demo')),
+      h('p', { className: 'mode-note' }, demo ? 'A scripted sample call with sample data. No API key or microphone needed.' : 'Talk to Asha live. Needs an OpenAI key and your microphone.'));
   }
 
   window.CIC_Home = { Home, Claims, NameScreen };

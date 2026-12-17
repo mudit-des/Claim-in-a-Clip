@@ -28,7 +28,7 @@
   const Tele = (function () {
     let id = null, buf = [], t = null;
     const flush = (beacon) => {
-      if (!id || !buf.length || (window.CIC_Static && window.CIC_Static.on)) return;
+      if (!id || !buf.length || (window.CIC_Static && window.CIC_Static.on) || (window.CIC_Demo && window.CIC_Demo.on)) return;
       const body = JSON.stringify({ session_id: id, events: buf.splice(0, 200) });
       try { fetch(BACKEND + '/api/telemetry', { method: 'POST', keepalive: !!beacon, headers: { 'x-demo-token': demoToken() || '', 'content-type': 'application/json' }, body }).catch(() => {}); } catch (e) {}
     };
@@ -37,6 +37,7 @@
   })();
 
   async function api(path, body) {
+    if (window.CIC_Demo && window.CIC_Demo.on) return window.CIC_Demo.api(path, body);   // Demo mode: the claim engine runs in the browser, no backend
     if (window.CIC_Static && window.CIC_Static.on) return window.CIC_Static.api(path, body);
     const r = await fetch(BACKEND + path, {
       method: 'POST', headers: { 'x-demo-token': demoToken() || '', 'content-type': 'application/json', ...(Tele.id ? { 'x-cic-session': Tele.id } : {}) },
@@ -205,6 +206,7 @@
   //   onPhase('connecting'|'listening'|'user'|'thinking'|'speaking'), onEnd(why), onError(msg),
   //   onUserText, onAssistantText, onLanguage(code, name), onTool(name, args) -> Promise<object returned to the model> }
   async function startVoice(opts) {
+    if (window.CIC_Demo && window.CIC_Demo.on) return window.CIC_Demo.startVoice(opts);   // Demo mode: scripted sample call (demo-voice.js)
     let pc, dc, stream, audioEl, ctx, maxTimer, silenceTimer, closed = false;
     let responding = false, queued = false, assistantSpeaking = false, nudges = 0, deadAirNote = '', silenceMs = opts.silenceMs || 7000, paused = false;
     let micLevel = () => 0, aiLevel = () => 0, gate = null, acks = null, mutedNow = false, sess = null, locked = null, other = 0, otherCode = null, lastFix = 0, firstTurn = true;
@@ -613,7 +615,7 @@
 
   // Demo claim status set by the claim handler in the Control Centre (null in static mode or if there is none).
   async function claimStatus(id) {
-    if (!id || (window.CIC_Static && window.CIC_Static.on)) return null;
+    if (!id || (window.CIC_Static && window.CIC_Static.on) || (window.CIC_Demo && window.CIC_Demo.on)) return null;
     try { const r = await fetch(BACKEND + '/api/claims/status?id=' + encodeURIComponent(id), { headers: { 'x-demo-token': demoToken() || '' } }); if (!r.ok) return null; const d = await r.json(); return d && d.status ? d : null; } catch (e) { return null; }
   }
   window.CIC_Voice = { startVoice, api, tele: Tele, claimStatus, _gate: voiceGate };   // _gate: for the in-browser input test only

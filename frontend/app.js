@@ -8,8 +8,8 @@
   const { Track } = window.CIC_ClaimView;
 
   // Every app open starts fresh: nothing from an earlier visit is kept (name, conversation, claim, documents).
-  // Only the demo access token and the debug switch survive, so the link keeps working. The name is asked every time.
-  try { Object.keys(localStorage).filter(k => k !== 'cic_demo_token' && k !== 'cic_debug' && k !== 'cic_openai_key').forEach(k => localStorage.removeItem(k)); sessionStorage.clear(); } catch (e) {}
+  // Only the demo access token, the debug switch and the Live/Demo choice survive, so the link keeps working. The name is asked every time.
+  try { Object.keys(localStorage).filter(k => k !== 'cic_demo_token' && k !== 'cic_debug' && k !== 'cic_openai_key' && k !== 'cic_mode').forEach(k => localStorage.removeItem(k)); sessionStorage.clear(); } catch (e) {}
   window.CIC_Hist.preview('fresh');
 
   function App() {
