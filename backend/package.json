@@ -1,0 +1,7 @@
+{
+  "name": "claim-in-a-clip-backend",
+  "private": true,
+  "type": "commonjs",
+  "scripts": { "start": "node --env-file=.env server.js" },
+  "engines": { "node": ">=20.6" }
+}

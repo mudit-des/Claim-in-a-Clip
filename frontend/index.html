@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<script>/* a page restored from the back-forward cache is reloaded, so it is always the latest flow */ window.addEventListener('pageshow', function (e) { if (e.persisted) location.reload(); });</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Claim in a Clip</title>
+<link rel="stylesheet" href="ds/tokens.css">
+<link rel="stylesheet" href="ds/components/bundle.css">
+<link rel="stylesheet" href="styles.css?v=20261209b">
+<script>
+  // Phones (QR code, narrow screens, mobile browsers) get the bare app. Desktop browsers get a phone mockup around it.
+  (function () {
+    var phone = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || window.matchMedia('(max-width: 500px)').matches;
+    document.documentElement.className = phone ? 'is-phone' : 'has-device';
+    if (!phone) {
+      var fit = function () { document.documentElement.style.setProperty('--ps', Math.max(.4, Math.min(1, (window.innerHeight - 24) / 990, (window.innerWidth - 24) / 480))); };
+      fit(); window.addEventListener('resize', fit);
+      var clock = function () { var d = new Date(), t = document.getElementById('sb-time'); if (t) t.textContent = d.getHours() % 12 || 12; if (t) t.textContent += ':' + String(d.getMinutes()).padStart(2, '0'); };
+      document.addEventListener('DOMContentLoaded', function () { clock(); setInterval(clock, 15000); });
+    }
+  })();
+</script>
+<style>
+  html, body { margin: 0; height: 100%; background: #e9e9ee; }
+  body { font-family: var(--font-sans); display: flex; justify-content: center; align-items: center; }
+  #root { position: relative; width: 440px; height: 956px; background: var(--surfacePagePrimary); overflow: hidden; }
+  .p-btn, .sbar, .p-home, .p-island { display: none; }
+  .is-phone body { display: block; background: var(--surfacePagePrimary); }
+  .is-phone .phone { display: contents; }
+  .is-phone #root { width: 100%; height: 100dvh; }
+  /* desktop iPhone 18 Pro Max mockup: 440 x 956 screen, titanium frame, Dynamic Island, status bar */
+  .has-device { --safe-top: 56px; }
+  .has-device body { overflow: hidden; background: radial-gradient(900px 600px at 50% 40%, #f4f1ff 0%, #e4e2f1 60%, #d9d7e8 100%); }
+  .has-device .phone { position: relative; box-sizing: content-box; width: 440px; height: 956px; padding: 11px; border-radius: 66px; transform: scale(var(--ps, 1)); transform-origin: center; flex: none;
+    background: linear-gradient(145deg, #8f8c88 0%, #5d5b58 18%, #3b3a38 50%, #6e6c68 100%);
+    box-shadow: inset 0 0 0 1.5px #a9a6a1, inset 0 0 0 3px #232221, 0 0 0 1px #1a1a19, 0 50px 90px rgba(30, 16, 90, .35), 0 16px 30px rgba(0, 0, 0, .25); }
+  .has-device .phone::before { content: ''; position: absolute; inset: 7px; border-radius: 60px; background: #000; }
+  .has-device #root { border-radius: 55px; position: relative; box-sizing: content-box; width: 440px; height: 956px; margin: 0; }
+  .has-device .sbar { display: flex; position: absolute; z-index: 60; top: 11px; left: 11px; width: 440px; height: 56px; pointer-events: none; align-items: center; justify-content: space-between; padding: 6px 34px 0 44px; box-sizing: border-box; color: #fff; mix-blend-mode: difference; font: 600 17px -apple-system, 'SF Pro Text', system-ui, sans-serif; }
+  .sbar .sb-r { display: flex; gap: 6px; align-items: center; }
+  .has-device .p-island { display: block; position: absolute; z-index: 61; top: 22px; left: 50%; margin-left: -62px; width: 124px; height: 36px; border-radius: 20px; background: #000; pointer-events: none; }
+  .p-island::after { content: ''; position: absolute; right: 14px; top: 11px; width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #2a3470, #05050a 70%); }
+  .has-device .p-home { display: block; position: absolute; z-index: 60; bottom: 20px; left: 50%; margin-left: -70px; width: 140px; height: 5px; border-radius: 3px; background: #121212; opacity: .85; pointer-events: none; mix-blend-mode: normal; }
+  .has-device .p-btn { display: block; position: absolute; width: 4px; border-radius: 2px; background: linear-gradient(90deg, #4a4947, #2a2927); }
+  .p-btn.b1 { left: -4px; top: 150px; height: 36px; } .p-btn.b2 { left: -4px; top: 215px; height: 66px; } .p-btn.b3 { left: -4px; top: 295px; height: 66px; }
+  .p-btn.b4 { right: -4px; top: 250px; height: 104px; } .p-btn.b5 { right: -4px; top: 400px; height: 66px; }
+  /* top safe area inside the mockup */
+  .has-device .hd { padding-top: calc(14px + var(--safe-top)); }
+  .has-device .call-top { padding-top: calc(18px + var(--safe-top)); }
+  .has-device .hud-top { top: calc(14px + var(--safe-top)); }
+  .has-device .namescreen { padding-top: var(--safe-top); }
+  .has-device .namescreen .back-btn { top: calc(18px + var(--safe-top)); }
+</style>
+</head>
+<body>
+<div class="phone"><span class="p-btn b1"></span><span class="p-btn b2"></span><span class="p-btn b3"></span><span class="p-btn b4"></span><span class="p-btn b5"></span><div id="root"></div><div class="sbar"><span id="sb-time">9:41</span><span class="sb-r"><svg width="19" height="12" viewBox="0 0 19 12" fill="#fff"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg><svg width="17" height="12" viewBox="0 0 17 12" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><path d="M1.5 4.2a10 10 0 0 1 14 0M4 7a6.4 6.4 0 0 1 9 0"/><circle cx="8.5" cy="10" r="1.2" fill="#fff" stroke="none"/></svg><svg width="27" height="13" viewBox="0 0 27 13" fill="none"><rect x=".5" y=".5" width="23" height="12" rx="3.8" stroke="#fff" opacity=".5"/><rect x="2" y="2" width="20" height="9" rx="2.5" fill="#fff"/><path d="M25 4.5v4c.8-.3 1.5-1.1 1.5-2s-.7-1.7-1.5-2z" fill="#fff" opacity=".5"/></svg></span></div><div class="p-island"></div><div class="p-home"></div></div>
+<script src="vendor/react.production.min.js"></script>
+<script src="vendor/react-dom.production.min.js"></script>
+<script src="ds/components/bundle.js"></script>
+<script src="static-mode.js?v=20261209b"></script>
+<script src="voice.js?v=20261209b"></script>
+<script src="orb.js?v=20261209b"></script>
+<script src="track.js?v=20261209b"></script>
+<script src="history.js?v=20261209b"></script>
+<script src="car.js?v=20261209b"></script>
+<script src="claimview.js?v=20261209b"></script>
+<script src="screens-home.js?v=20261209b"></script>
+<script src="screens-session.js?v=20261209b"></script>
+<script src="app.js?v=20261209b"></script>
+</body>
+</html>

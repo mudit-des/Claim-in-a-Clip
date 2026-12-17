@@ -1,0 +1,16 @@
+# Optional always-on hosting of the full app (frontend + backend) on Render, so a phone QR works with no laptop.
+# Render asks you for OPENAI_API_KEY in its dashboard (never stored in this repo). DEMO_ACCESS_TOKEN is generated for you.
+services:
+  - type: web
+    name: claim-in-a-clip
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: "true"
+    startCommand: node server.js
+    healthCheckPath: /health
+    envVars:
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: DEMO_ACCESS_TOKEN
+        generateValue: true

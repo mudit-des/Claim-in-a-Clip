@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>ACKO AI Control Centre · Claim in a Clip</title>
+<link rel="stylesheet" href="admin.css?v=6">
+</head>
+<body data-palette="#257de0,#f47230,#00b894">
+<div id="login" class="login" hidden>
+  <form id="loginForm" class="login-card">
+    <b>ACKO AI Control Centre</b>
+    <p>Remote access needs the admin password from <code>backend/.env</code> (ADMIN_PASSWORD).</p>
+    <input type="password" id="pw" placeholder="Admin password" autocomplete="current-password" aria-label="Admin password">
+    <button class="btn primary" type="submit">Sign in</button>
+    <small id="loginErr" role="alert"></small>
+  </form>
+</div>
+<div id="app" class="shell" hidden>
+  <aside class="side" aria-label="Sections">
+    <div class="brand"><i aria-hidden="true"></i><div><b>Control Centre</b><small>Claim in a Clip · demo</small></div></div>
+    <nav id="nav" aria-label="Main"></nav>
+    <nav id="nav2" aria-label="Admin"></nav>
+    <div class="side-foot"><span id="liveDot" class="dot off" aria-hidden="true"></span><span id="liveTxt">Connecting…</span></div>
+  </aside>
+  <main class="main">
+    <header class="top">
+      <div class="top-row">
+        <h1 id="title">Home</h1>
+        <div class="filters" id="filters">
+          <div class="seg" role="radiogroup" aria-label="Date range" id="range"></div>
+          <select id="kind" aria-label="Session type"><option value="app">App calls</option><option value="sim">Simulated calls</option><option value="playground">Playground</option><option value="all">All sessions</option></select>
+        </div>
+      </div>
+      <div id="tabs" class="ptabs" role="tablist" aria-label="Views in this section" hidden></div>
+    </header>
+    <section id="view" class="view" tabindex="-1"></section>
+  </main>
+</div>
+<div id="drawer" class="drawer" hidden role="dialog" aria-modal="true" aria-label="Details"><div class="drawer-in" id="drawerIn"></div></div>
+<div id="tip" class="tip" role="tooltip" hidden></div>
+<div id="toast" class="toast" role="status" hidden></div>
+<script src="admin.js?v=5"></script>
+</body>
+</html>

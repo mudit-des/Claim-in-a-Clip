@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Claim in a Clip stack</title>
+<meta name="claude:search" content="A one-page explainer of the technology behind Claim in a Clip, a voice assistant that files a motor insurance claim. It shows an architecture diagram of the phone, OpenAI's realtime voice model and a small Node.js server, then walks through each layer, one call from start to finish, design decisions, safety, testing, cost and what changes for production. Clean purple and white engineering brief with tables.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an engineering brief for a jury and a head of engineering, plain and exact
+   IDEA the one-page architecture brief a team pins on the wall before a design review
+   PICTURE the call diagram: phone, OpenAI and our server, with the voice path shown bypassing our server
+   COLOUR ACKO purple field on top, white ground, ink #1c1243, coral for the live-voice path; deep violet at night
+   TYPE Outfit (close to ACKO's Euclid Circular B) for titles, Inter for text
+   LAYOUT purple band with title, answer and figures; diagram full width; ruled sections below. Phone: diagram turns vertical */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#110b26);--ink:light-dark(#1c1243,#ece8ff);--mut:light-dark(#5d5782,#b2a9db);--pur:light-dark(#4e29bb,#9d85ff);--band:light-dark(#4e29bb,#25195a);--bandink:#ffffff;--pan:light-dark(#f4f1fe,#1b1440);--line:light-dark(#e2dcf7,#30275e);--hot:light-dark(#e2502f,#ff7a5c);--ok:light-dark(#127a4d,#5fd39b);--demo:light-dark(#a3520a,#f0a35a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,Inter,system-ui,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+h1{font-size:clamp(34px,5vw,52px);font-weight:700;text-wrap:balance}
+h2{font-size:clamp(24px,3vw,30px);font-weight:600;margin-bottom:14px;text-wrap:balance}
+h3{font-size:18px;font-weight:600;margin-bottom:4px}
+p{margin:0 0 12px;max-width:70ch}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1180px;margin:0 auto}
+.top{background:var(--band);color:var(--bandink)}
+.top p{color:#e7e1ff;font-size:18px;max-width:62ch;margin-top:14px}
+.top b{color:#fff}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:12px;margin-top:28px}
+.figs div{border-top:1px solid rgba(255,255,255,.35);padding-top:10px}
+.figs strong{display:block;font:600 clamp(26px,3.2vw,34px)/1.1 Outfit,Inter,sans-serif;white-space:nowrap}
+.figs span{font-size:14px;color:#e2dbff}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .scroll{display:flex;gap:4px;max-width:1180px;margin:0 auto;padding:8px max(5vw,16px);white-space:nowrap}
+nav a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;font-weight:500;padding:8px 12px;border-radius:20px}
+nav a:hover,nav a:focus-visible{background:var(--pan);outline:none}
+@media(max-width:900px){nav{position:static}}
+.scroll,pre{overflow-x:auto}
+figure{margin:0}
+.dia{color:var(--ink);background:var(--pan);border-radius:20px;padding:clamp(12px,2vw,24px)}
+.dia svg{display:block;width:100%;height:auto}
+.dia .tall{display:none;max-width:440px;margin:0 auto}
+@media(max-width:900px){.dia .wide{display:none}.dia .tall{display:block}}
+.nd{fill:var(--bg);stroke:currentColor;stroke-opacity:.28;stroke-width:1.5}
+.nd.us{stroke:var(--pur);stroke-opacity:1;stroke-width:2.5}
+.t{fill:currentColor;font:13.5px Inter,sans-serif}
+.t.m{fill:var(--mut)}
+.tb{fill:currentColor;font:600 17px Outfit,Inter,sans-serif}
+.ln{stroke:currentColor;stroke-opacity:.55;stroke-width:2;fill:none}
+.hotl{stroke:var(--hot);stroke-width:4;fill:none}
+.th{fill:var(--hot);font:600 14px Inter,sans-serif}
+.tp{fill:var(--pur);font:600 13.5px Inter,sans-serif}
+svg text{paint-order:stroke;stroke:var(--pan);stroke-width:4px}
+figcaption{font-size:14px;color:var(--mut);margin-top:12px;max-width:none}
+.say{border-left:4px solid var(--pur);padding:4px 0 4px 18px;font-size:18px;max-width:72ch}
+.say p{max-width:none}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:12px 14px 12px 0;border-bottom:1px solid var(--line)}
+th{font-size:13px;font-weight:600;color:var(--mut)}
+td:first-child{font-weight:600;white-space:nowrap}
+td code,p code,li code{font:13.5px ui-monospace,Menlo,monospace;background:var(--pan);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}
+.steps{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17em),1fr));gap:14px}
+.steps li{background:var(--pan);border-radius:14px;padding:16px 18px}
+.steps b{display:flex;align-items:center;gap:10px;font-family:Outfit,Inter,sans-serif;font-size:17px;margin-bottom:4px}
+.steps i{font-style:normal;display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--pur);color:var(--bg);font-size:13px;flex:none}
+.steps p{font-size:15px;margin:0;color:var(--mut)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 40px}
+@media(max-width:720px){.two{grid-template-columns:minmax(0,1fr)}}
+.dec h3{color:var(--pur)}
+.dec p{font-size:15px}
+ul.c{padding-left:20px;margin:0}
+ul.c li{margin-bottom:8px}
+.tag{display:inline-block;font-size:12.5px;font-weight:600;padding:2px 9px;border-radius:10px;white-space:nowrap}
+.real{color:var(--ok);background:color-mix(in srgb,var(--ok) 13%,transparent)}
+.dm{color:var(--demo);background:color-mix(in srgb,var(--demo) 14%,transparent)}
+.note{font-size:13.5px;color:var(--mut)}
+section+section{border-top:1px solid var(--line)}
+footer{font-size:13.5px;color:var(--mut)}
+@media(max-width:600px){table{font-size:14px}th,td{padding:8px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:3px 0;white-space:normal}.stack td::before{content:attr(data-l);display:block;font-size:12.5px;font-weight:600;color:var(--mut)}.stack td:first-child::before{display:none}.stack td:first-child{font-size:16px}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band top"><div class="in">
+  <h1>Claim in a Clip: how it is built</h1>
+  <p>The customer's phone talks <b>straight to OpenAI's realtime voice model</b>. Our small Node.js server never carries the audio. It keeps the API key, hands the phone a 2-minute pass, and <b>runs the claim rules, so the AI does the talking and our code makes the decisions.</b></p>
+  <div class="figs">
+    <div><strong>0</strong><span>npm packages on the server</span></div>
+    <div><strong>~5,000</strong><span>lines of code, front and back</span></div>
+    <div><strong>5</strong><span>languages: English, Hindi, Telugu, Tamil, Kannada</span></div>
+    <div><strong>120 s</strong><span>life of the pass the phone gets</span></div>
+    <div><strong>$1.05</strong><span>median AI cost per filed claim (13 test calls)</span></div>
+  </div>
+</div></header>
+
+<nav><div class="scroll">
+  <a href="#picture">The picture</a><a href="#pitch">30-second version</a><a href="#layers">Layer by layer</a><a href="#call">One call</a><a href="#why">Why this way</a><a href="#safety">Safety</a><a href="#tests">Testing</a><a href="#real">Real vs demo</a><a href="#prod">To production</a>
+</div></nav>
+
+<section class="band" id="picture"><div class="in">
+<figure class="dia">
+<svg class="wide" viewBox="0 0 1120 430" role="img" aria-label="The phone streams voice directly to OpenAI Realtime. It asks our Node server for a short pass, the server mints it with the OpenAI key, and every decision the AI makes is checked by the claim engine on our server, which also feeds the Control Centre.">
+  <defs><marker id="aw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor" fill-opacity=".6"/></marker>
+  <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--hot)"/></marker></defs>
+  <rect class="nd" x="20" y="30" width="230" height="370" rx="30"/>
+  <rect x="105" y="44" width="60" height="6" rx="3" fill="currentColor" fill-opacity=".2"/>
+  <text class="tb" x="135" y="96" text-anchor="middle">Customer's phone</text>
+  <text class="t" x="135" y="122" text-anchor="middle">React 18 web app</text>
+  <text class="t m" x="135" y="144" text-anchor="middle">microphone and camera</text>
+  <text class="t m" x="135" y="166" text-anchor="middle">ACKO design system</text>
+  <circle cx="135" cy="236" r="34" fill="var(--pur)" fill-opacity=".16"/><circle cx="135" cy="236" r="20" fill="var(--pur)"/>
+  <text class="t m" x="135" y="296" text-anchor="middle">Asha's voice orb</text>
+
+  <rect class="nd" x="850" y="30" width="250" height="140" rx="14"/>
+  <text class="tb" x="975" y="66" text-anchor="middle">OpenAI Realtime</text>
+  <text class="t" x="975" y="92" text-anchor="middle">gpt-realtime-2.1, voice "marin"</text>
+  <text class="t m" x="975" y="114" text-anchor="middle">gpt-4o-transcribe for subtitles</text>
+  <text class="t m" x="975" y="136" text-anchor="middle">speech in, speech out</text>
+
+  <rect class="nd us" x="440" y="230" width="280" height="170" rx="14"/>
+  <text class="tb" x="580" y="266" text-anchor="middle">Our Node.js server</text>
+  <text class="t" x="580" y="292" text-anchor="middle">holds the OpenAI key</text>
+  <text class="t" x="580" y="314" text-anchor="middle">claim engine (flow.js)</text>
+  <text class="t m" x="580" y="336" text-anchor="middle">prompts in 5 languages</text>
+  <text class="t m" x="580" y="358" text-anchor="middle">built-in Node only, no packages</text>
+
+  <rect class="nd" x="850" y="270" width="250" height="130" rx="14"/>
+  <text class="tb" x="975" y="304" text-anchor="middle">Control Centre</text>
+  <text class="t" x="975" y="330" text-anchor="middle">transcripts, latency, cost</text>
+  <text class="t m" x="975" y="352" text-anchor="middle">prompt and voice versions</text>
+  <text class="t m" x="975" y="374" text-anchor="middle">for the ACKO team</text>
+
+  <path class="hotl" d="M254 100H846" marker-start="url(#ah)" marker-end="url(#ah)"/>
+  <text class="th" x="550" y="86" text-anchor="middle">Live voice over WebRTC</text>
+  <text class="t m" x="550" y="126" text-anchor="middle">audio goes phone to OpenAI directly</text>
+  <path class="ln" d="M252 282H436" marker-end="url(#aw)"/>
+  <text class="tp" x="345" y="272" text-anchor="middle">1. ask for a pass</text>
+  <path class="ln" d="M690 228L880 174" marker-end="url(#aw)"/>
+  <text class="tp" x="770" y="186" text-anchor="end">2. mint it with the key</text>
+  <path class="ln" d="M254 352H436" marker-start="url(#aw)" marker-end="url(#aw)"/>
+  <text class="tp" x="345" y="342" text-anchor="middle">3. check each decision</text>
+  <text class="t m" x="345" y="374" text-anchor="middle">next step and screen</text>
+  <path class="ln" d="M722 336H846" marker-end="url(#aw)"/>
+  <text class="tp" x="784" y="326" text-anchor="middle">call events</text>
+</svg>
+
+<svg class="tall" viewBox="0 0 420 830" role="img" aria-label="The phone streams voice directly to OpenAI Realtime. It asks our Node server for a short pass, the server mints it with the OpenAI key, and every decision the AI makes is checked by the claim engine on our server, which also feeds the Control Centre.">
+  <defs><marker id="aw2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor" fill-opacity=".6"/></marker>
+  <marker id="ah2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--hot)"/></marker></defs>
+  <rect class="nd" x="30" y="20" width="350" height="120" rx="14"/>
+  <text class="tb" x="205" y="54" text-anchor="middle">OpenAI Realtime</text>
+  <text class="t" x="205" y="78" text-anchor="middle">gpt-realtime-2.1, voice "marin"</text>
+  <text class="t m" x="205" y="98" text-anchor="middle">gpt-4o-transcribe for subtitles</text>
+  <text class="t m" x="205" y="118" text-anchor="middle">speech in, speech out</text>
+  <path class="hotl" d="M110 144V296" marker-start="url(#ah2)" marker-end="url(#ah2)"/>
+  <text class="th" x="124" y="210">Live voice, WebRTC</text>
+  <text class="t m" x="124" y="230">phone to OpenAI directly</text>
+  <rect class="nd" x="30" y="300" width="260" height="170" rx="26"/>
+  <text class="tb" x="160" y="336" text-anchor="middle">Customer's phone</text>
+  <text class="t" x="160" y="360" text-anchor="middle">React 18 web app</text>
+  <text class="t m" x="160" y="382" text-anchor="middle">microphone and camera</text>
+  <text class="t m" x="160" y="404" text-anchor="middle">ACKO design system</text>
+  <path class="ln" d="M80 472V556" marker-end="url(#aw2)"/>
+  <text class="tp" x="90" y="520">1. pass</text>
+  <path class="ln" d="M210 474V556" marker-start="url(#aw2)" marker-end="url(#aw2)"/>
+  <text class="tp" x="220" y="510">3. check</text>
+  <text class="tp" x="220" y="528">each step</text>
+  <path class="ln" d="M362 558V146" marker-end="url(#aw2)"/>
+  <text class="tp" x="398" y="350" text-anchor="middle" transform="rotate(-90 398 350)">2. mint it with the key</text>
+  <rect class="nd us" x="30" y="560" width="350" height="150" rx="14"/>
+  <text class="tb" x="205" y="594" text-anchor="middle">Our Node.js server</text>
+  <text class="t" x="205" y="618" text-anchor="middle">holds the OpenAI key</text>
+  <text class="t" x="205" y="640" text-anchor="middle">claim engine (flow.js)</text>
+  <text class="t m" x="205" y="662" text-anchor="middle">prompts in 5 languages</text>
+  <text class="t m" x="205" y="684" text-anchor="middle">built-in Node only, no packages</text>
+  <path class="ln" d="M205 712V742" marker-end="url(#aw2)"/>
+  <rect class="nd" x="30" y="746" width="350" height="74" rx="14"/>
+  <text class="tb" x="205" y="776" text-anchor="middle">Control Centre</text>
+  <text class="t m" x="205" y="800" text-anchor="middle">transcripts, latency, cost, versions</text>
+</svg>
+<figcaption>Three parts. The voice runs phone to OpenAI (coral). Our server sits beside the call, not inside it: it issues the pass and checks every decision the AI makes.</figcaption>
+</figure>
+</div></section>
+
+<section class="band" id="pitch"><div class="in">
+<h2>The 30-second version for the jury</h2>
+<div class="say">
+<p>Asha is a voice agent that files a motor claim in a few minutes, in the customer's own language. Speech goes from the phone straight to OpenAI's realtime model, so replies come back fast enough to feel like a person.</p>
+<p>The AI never decides on its own. Each time it wants to move the claim forward it calls one of 15 named actions, such as "confirm vehicle" or "book pickup". Our claim engine checks the action, applies ACKO's rules and returns the next step and the screen to show. The AI talks, our code decides.</p>
+<p>The OpenAI key never leaves our server. The phone only gets a pass that expires in two minutes.</p>
+</div>
+</div></section>
+
+<section class="band" id="layers"><div class="in">
+<h2>Layer by layer</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Layer</th><th>What we use</th><th>Why it matters</th></tr></thead>
+<tbody>
+<tr><td>App screens</td><td>React 18 loaded as plain files, no build step. ACKO design system tokens and the Euclid Circular B font. Shows inside an iPhone frame on a laptop.</td><td>Looks like the ACKO app. Nothing to compile, so a fix is live on refresh.</td></tr>
+<tr><td>Voice</td><td>OpenAI Realtime API, model <code>gpt-realtime-2.1</code>, voice "marin". Connected with WebRTC, the standard browser technology for calls.</td><td>One model listens and speaks directly (speech in, speech out), with no separate text-to-speech step. That keeps the delay short.</td></tr>
+<tr><td>Hearing</td><td><code>gpt-4o-transcribe</code> for subtitles with a confidence score. Echo cancellation and voice isolation in the browser, noise reduction and semantic turn detection at OpenAI.</td><td>Asha knows when the customer has finished speaking. Speech she heard unclearly never counts as a "yes".</td></tr>
+<tr><td>Claim engine</td><td><code>flow.js</code>: plain code that knows the 13-step journey. 15 actions the AI can call (save facts, confirm vehicle, capture shot, choose settlement, book pickup and more).</td><td>Steps can't be skipped. The same input always gives the same result, so it can be tested and audited.</td></tr>
+<tr><td>Prompts</td><td><code>prompts.js</code>: Asha's role, tone and rules, plus fixed lines in English, Hindi, Telugu, Tamil and Kannada.</td><td>Opens in English, then stays in the language the customer uses. The key lines are worded by us, not made up by the AI.</td></tr>
+<tr><td>Video survey</td><td>Browser camera. Four guided shots: number plate, chassis number, damage, walk-around. Stills go to the same model.</td><td>The model makes a <em>preliminary</em> read (surface, structural or unclear). It gives no repair cost, and a claim handler reviews the claim.</td></tr>
+<tr><td>Server</td><td>Node.js 20 using only its built-in modules (http, crypto, fs). Six endpoints: health, session, claim tool, telemetry, claim status, admin.</td><td>No third-party packages means fewer things to break or patch.</td></tr>
+<tr><td>Control Centre</td><td>Admin dashboard at <code>/admin</code>: live calls, transcripts, latency, interruptions, cost per call. Publishes prompt and voice versions, with rollback.</td><td>The team can tune Asha without a code release.</td></tr>
+<tr><td>Hosting today</td><td>Runs on a Mac. A self-healing script restarts the server and a Cloudflare tunnel. The QR opens a GitHub Pages link that reads the current tunnel address.</td><td>One QR keeps working even when the tunnel address changes. A Render config is ready for always-on hosting.</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="band" id="call"><div class="in">
+<h2>One call, start to finish</h2>
+<ol class="steps">
+<li><b><i>1</i>Get a pass</b><p>The app asks our server for a session. The server checks the demo access token and the rate limit, then asks OpenAI for a client secret that lasts 120 seconds.</p></li>
+<li><b><i>2</i>Connect</b><p>The phone opens a WebRTC call to OpenAI with that pass: an audio stream each way, plus a data channel for events.</p></li>
+<li><b><i>3</i>Asha opens</b><p>A fixed English greeting with the customer's name. The opening is protected, so background noise can't cut her off.</p></li>
+<li><b><i>4</i>Listen and lock language</b><p>The customer talks in their own words. Asha switches to their language and stays in it.</p></li>
+<li><b><i>5</i>Engine decides</b><p>Each time Asha learns something or gets a yes, she calls an action. Our engine checks it and returns the next step and the screen to show.</p></li>
+<li><b><i>6</i>Screens follow</b><p>Car confirmation, video, settlement choice, garage, pickup slot and documents appear the moment the engine asks for them.</p></li>
+<li><b><i>7</i>File and close</b><p>The claim is filed, or saved as a draft until documents arrive. Asha says a reassuring goodbye and the app hangs up by itself.</p></li>
+<li><b><i>8</i>Learn from it</b><p>Transcripts, timings and token usage go to the Control Centre. Raw audio is never stored.</p></li>
+</ol>
+</div></section>
+
+<section class="band" id="why"><div class="in">
+<h2>Why we built it this way</h2>
+<div class="two dec">
+<div><h3>Voice goes direct, not through us</h3><p>Sending audio through our server would add a hop to every sentence and make the server heavy. With WebRTC the server only handles small requests. It stays cheap, and it is easy to scale later.</p></div>
+<div><h3>Rules in code, not in the prompt</h3><p>A prompt can be talked around, but code can't. Eligibility, the order of steps and what counts as a confirmation live in <code>flow.js</code>. The AI asks permission through actions, and the engine can refuse.</p></div>
+<div><h3>No build, no packages</h3><p>For a hackathon this means nothing to install and no supply-chain risk. A teammate can read the whole server in one sitting.</p></div>
+<div><h3>Tunable without a release</h3><p>Voice, speed, turn-taking and prompt sections are versioned in the Control Centre. A bad change can be rolled back in a click, and the built-in setup is always the fallback.</p></div>
+</div>
+</div></section>
+
+<section class="band" id="safety"><div class="in">
+<h2>Safety and privacy</h2>
+<div class="two">
+<ul class="c">
+<li>The OpenAI key lives only in the server's <code>.env</code> file. It is never sent to the phone, never logged and never committed.</li>
+<li>The phone gets a 120-second pass that only opens a session.</li>
+<li>Every API call needs an access token, checked with a constant-time compare.</li>
+<li>Limits: 20 sessions a minute per IP, a daily session cap, and 15 minutes per call at most.</li>
+</ul>
+<ul class="c">
+<li>No raw audio is stored. Only transcripts and timings are kept.</li>
+<li>The Control Centre opens only on the host machine. Anywhere else it needs a password.</li>
+<li>Asha never says an amount or a number of days, and never promises approval.</li>
+<li>A "yes" only counts when the transcript is clear. Speech that is far away or unclear never confirms anything.</li>
+</ul>
+</div>
+</div></section>
+
+<section class="band" id="tests"><div class="in">
+<h2>How we know it works</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Check</th><th>What it does</th><th>Latest result</th></tr></thead>
+<tbody>
+<tr><td>Journey tests</td><td><code>test-flow.js</code> runs every claim path through the engine, with no AI involved.</td><td>34 of 34 pass</td></tr>
+<tr><td>Simulated calls</td><td><code>sim-agent.js</code> has a scripted customer talk to the real model in text mode, with the same prompt, actions and engine.</td><td>60 calls in 5 languages: all reached the goodbye, none confirmed without a yes</td></tr>
+<tr><td>Evaluation set</td><td><code>eval/</code> runs 22 synthetic scenarios and compares each change with a saved baseline.</td><td>Run before each prompt change</td></tr>
+<tr><td>Live guard</td><td>Catches Asha narrating her own process ("I'll now close the call") in every language and drops it before the customer hears it.</td><td>Most catches were Kannada lines slipping into English</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="band" id="real"><div class="in">
+<h2>What is real and what is demo</h2>
+<div class="two">
+<div>
+<p><span class="tag real">Real</span></p>
+<ul class="c">
+<li>The live voice conversation, transcription and language switching</li>
+<li>The claim engine, its rules and every screen it drives</li>
+<li>Camera capture, and the model's preliminary surface or structural read of the stills</li>
+<li>Telemetry, cost per call and the Control Centre</li>
+</ul>
+</div>
+<div>
+<p><span class="tag dm">Demo data</span></p>
+<ul class="c">
+<li>The customer's car and policy details</li>
+<li>Quick-settlement eligibility, claim numbers, garages and pickup slots</li>
+<li>No repair estimate and no fraud check. Nothing is sent to ACKO systems.</li>
+<li>The on-screen camera tracking only follows edges and motion. It does not detect damage.</li>
+</ul>
+</div>
+</div>
+<p class="note" style="margin-top:18px">Cost: median $1.05 of AI usage per filed claim, about ₹95, measured on 13 real test calls (90th percentile $1.60). OpenAI list prices: audio $32 in and $64 out per million tokens; text $4 in and $24 out.</p>
+</div></section>
+
+<section class="band" id="prod"><div class="in">
+<h2>From prototype to production</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Today</th><th>For production</th></tr></thead>
+<tbody>
+<tr><td>Demo car, policy and eligibility data</td><td>ACKO policy, vehicle and claims APIs, called by the engine</td></tr>
+<tr><td>Mac plus a Cloudflare quick tunnel</td><td>ACKO cloud behind the existing gateway, with autoscaling</td></tr>
+<tr><td>Shared demo access token</td><td>The customer's ACKO app login, with a per-user session</td></tr>
+<tr><td>JSON files for sessions and settings</td><td>A managed database, with retention rules for transcripts</td></tr>
+<tr><td>Web app in an iPhone frame</td><td>Inside the ACKO app (web view or a native WebRTC client)</td></tr>
+<tr><td><code>gpt-4o-transcribe</code></td><td>Move to <code>gpt-transcribe</code>, its successor, since OpenAI has marked this one deprecated</td></tr>
+<tr><td>Known gaps</td><td>Tighten Kannada so it stays in Kannada, and detect Tamil and Kannada typed in English letters</td></tr>
+</tbody></table></div>
+</div></section>
+
+<footer class="band"><div class="in">
+Figures as of 9 December 2026, from the project's code and test runs. Frontend: React 18 and the ACKO design system. Backend: Node.js 20, no packages. AI: OpenAI Realtime (<code>gpt-realtime-2.1</code>) and <code>gpt-4o-transcribe</code>.
+</div></footer>
+
+</body>
+</html>

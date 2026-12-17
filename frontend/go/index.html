@@ -1,0 +1,30 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Asha</title>
+<style>body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:system-ui,sans-serif;background:radial-gradient(120% 90% at 50% 0%,#5b2fd6,#170a3a);color:#fff;text-align:center;padding:24px}
+.o{width:84px;height:84px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#9ee8ff,#7a4cf5 60%,#4e29bb);animation:b 2.6s ease-in-out infinite;box-shadow:0 0 60px rgba(150,120,255,.6)}@keyframes b{50%{transform:scale(1.12);opacity:.85}}
+h1{font-size:20px;margin:0}p{margin:0;opacity:.75;font-size:14px;max-width:290px;line-height:20px}</style></head>
+<body><div class="o"></div><h1 id="t">Starting Asha…</h1><p id="s">Connecting you to the claims assistant.</p>
+<script>
+// Stable entry point for the team QR. It looks up the current address of the demo server and opens it.
+// The access token travels only in the #fragment (never sent to any server) and is handed on to the app.
+(async function () {
+  const tok = (/[#&]t=([A-Za-z0-9_-]{8,128})/.exec(location.hash) || [])[1] || '';
+  const say = (a, b) => { document.getElementById('t').textContent = a; document.getElementById('s').textContent = b; };
+  // Two sources for the current address. raw.githubusercontent.com has no rate limit but may be up to 5 minutes old;
+  // the API is always fresh but allows only 60 lookups an hour per network (a shared office Wi-Fi used that up and left
+  // this page stuck). So: raw first, and the API only when the raw address does not answer (just after a tunnel change).
+  const SRC = [['https://raw.githubusercontent.com/adithyameroju/Claim-in-a-Clip/tunnel/tunnel.json?t=', {}],
+    ['https://api.github.com/repos/adithyameroju/Claim-in-a-Clip/contents/tunnel.json?ref=tunnel&t=', { headers: { Accept: 'application/vnd.github.raw' } }]];
+  async function get(src, opts) { const r = await fetch(src + Date.now(), Object.assign({ cache: 'no-store' }, opts)); if (!r.ok) throw 0; const j = await r.json(); return String(j.url || '').replace(/\/$/, ''); }
+  // A real answer from our server, not Cloudflare's "tunnel error" page (which a no-cors check would count as alive).
+  async function alive(u) { try { const r = await fetch(u + '/health', { cache: 'no-store', signal: AbortSignal.timeout(6000) }); return r.ok && (await r.json()).ok === true; } catch (e) { return false; } }
+  for (let i = 0; ; i++) {
+    let tried = '';
+    for (const [src, opts] of SRC) {
+      try { const u = await get(src, opts); if (u === tried) continue; tried = u;
+        if (/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(u) && await alive(u)) { location.replace(u + '/' + (tok ? '#t=' + tok : '')); return; } } catch (e) {}
+    }
+    say('Waking Asha up…', 'The demo server is restarting. This page retries on its own, usually within a minute.');
+    await new Promise(r => setTimeout(r, i < 6 ? 5000 : 15000));
+  }
+})();
+</script></body></html>
